@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSF Transmission Community Plaque Generator</title>
+<style>
+  body { font-family: 'Georgia', serif; background: #121212; color: #e5c158; margin: 0; padding: 20px; text-align: center; }
+  .login-box { max-width: 400px; margin: 100px auto; background: #1c1c1c; padding: 35px 25px; border: 1px solid #8a6d3b; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+  .login-box h2 { margin-top: 0; font-size: 20px; letter-spacing: 1.5px; }
+  .login-box p { color: #aaa; font-size: 13px; margin-bottom: 20px; }
+  .container { max-width: 960px; margin: 0 auto; background: #1c1c1c; padding: 25px; border: 1px solid #8a6d3b; border-radius: 8px; }
+  .hidden { display: none !important; }
+  h1 { font-size: 24px; letter-spacing: 2px; margin-bottom: 5px; }
+  p.sub { color: #aaa; font-size: 14px; margin-bottom: 20px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; text-align: left; }
+  label { display: block; font-size: 12px; color: #ccc; margin-bottom: 5px; letter-spacing: 1px; }
+  input { width: 100%; padding: 10px; background: #2a2a2a; border: 1px solid #8a6d3b; color: #fff; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+  .btn-group { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+  button { padding: 12px 24px; font-size: 14px; font-weight: bold; cursor: pointer; border: 1px solid #d4af37; border-radius: 4px; transition: 0.2s; }
+  .btn-theme { background: #2a2a2a; color: #e5c158; }
+  .btn-theme.active { background: #d4af37; color: #121212; }
+  .btn-download { background: linear-gradient(135deg, #d4af37, #aa7c11); color: #121212; border: none; }
+  .btn-download:hover { opacity: 0.9; }
+  canvas { max-width: 100%; height: auto; border: 2px solid #8a6d3b; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+</style>
+</head>
+<body>
+
+<div class="login-box" id="loginScreen">
+  <h2>INSF OFFICIAL ACCESS</h2>
+  <p>Enter the headquarters authorization password to access the Plaque Generator.</p>
+  <input type="password" id="accessPassword" placeholder="Enter Password" onkeypress="if(event.key==='Enter') checkAccess()">
+  <br><br>
+  <button class="btn-download" style="width:100%;" onclick="checkAccess()">ENTER SYSTEM</button>
+</div>
+
+<div class="container hidden" id="mainApp">
+  <h1>INSF TRANSMISSION COMMUNITY PLAQUE</h1>
+  <p class="sub">International Northern Ssireum Federation — Official Community Designation</p>
+
+  <div class="btn-group">
+    <button class="btn-theme active" id="btnDark" onclick="selectTheme('dark')">Theme 1: Charcoal Navy & Gold</button>
+    <button class="btn-theme" id="btnBronze" onclick="selectTheme('bronze')">Theme 2: Royal Bronze</button>
+  </div>
+
+  <div class="controls">
+    <div>
+      <label>COUNTRY (국가명 - 자동 연번 연동)</label>
+      <input type="text" id="countryName" value="INDIA" oninput="onCountryChange()">
+    </div>
+    <div>
+      <label>DOJANG / COMMUNITY NAME (현지 도장명)</label>
+      <input type="text" id="dojangName" value="INDIA SSIRUM ACADEMY" oninput="drawPlaque()">
+    </div>
+    <div>
+      <label>REPRESENTATIVE / MASTER (대표자명)</label>
+      <input type="text" id="repName" value="MASTER RAJESH KUMAR" oninput="drawPlaque()">
+    </div>
+    <div>
+      <label>REGISTRATION NO. (국가별 자동 발급번호)</label>
+      <input type="text" id="regNo" value="INSF-TC-INDIA-001" oninput="drawPlaque()">
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn-download" onclick="downloadPlaque()">DOWNLOAD HIGH-RES PLAQUE (PNG)</button>
+  </div>
+
+  <canvas id="plaqueCanvas" width="1024" height="682"></canvas>
+</div>
+
+<script>
+  const ACCESS_CODE = "INSF2026";
+  const canvas = document.getElementById('plaqueCanvas');
+  const ctx = canvas.getContext('2d');
+  let currentTheme = 'dark';
+  const images = { dark: new Image(), bronze: new Image() };
+
+  function getCountryCounters() {
+    try { return JSON.parse(localStorage.getItem('insf_country_seq') || '{}'); } catch (e) { return {}; }
+  }
+
+  function updateAutoRegNo() {
+    const rawCountry = document.getElementById('countryName').value.trim().toUpperCase();
+    const cleanCountry = rawCountry.replace(/\s+/g, '_') || 'COUNTRY';
+    const counters = getCountryCounters();
+    const nextNum = (counters[cleanCountry] || 0) + 1;
+    document.getElementById('regNo').value = `INSF-TC-${cleanCountry}-${String(nextNum).padStart(3, '0')}`;
+  }
+
+  function onCountryChange() { updateAutoRegNo(); drawPlaque(); }
+
+  function checkAccess() {
+    if (document.getElementById('accessPassword').value === ACCESS_CODE) {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      updateAutoRegNo();
+      images.dark.onload = () => { if (currentTheme === 'dark') drawPlaque(); };
+      images.bronze.onload = () => { if (currentTheme === 'bronze') drawPlaque(); };
+      images.dark.src = 'black.png';
+      images.bronze.src = 'bronze.png';
+      setTimeout(drawPlaque, 150);
+    } else {
+      alert('Incorrect password. Please contact INSF Headquarters.');
+    }
+  }
+
+  function selectTheme(theme) {
+    currentTheme = theme;
+    document.getElementById('btnDark').classList.toggle('active', theme === 'dark');
+    document.getElementById('btnBronze').classList.toggle('active', theme === 'bronze');
+    drawPlaque();
+  }
+
+  function drawPlaque() {
+    const activeImg = images[currentTheme];
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
+      canvas.width = activeImg.naturalWidth;
+      canvas.height = activeImg.naturalHeight;
+      ctx.drawImage(activeImg, 0, 0);
+    }
+    const w = canvas.width, h = canvas.height, maxSideWidth = w * 0.30;
+    const country = document.getElementById('countryName').value.toUpperCase();
+    const dojang = document.getElementById('dojangName').value.toUpperCase();
+    const repName = document.getElementById('repName').value.toUpperCase();
+    const regNo = document.getElementById('regNo').value.toUpperCase();
+
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 4; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
+
+    const leftX = w * 0.21;
+    ctx.fillStyle = '#d4af37'; ctx.font = `bold ${Math.round(w * 0.0115)}px Georgia, serif`;
+    ctx.fillText('TRANSMISSION COMMUNITY', leftX, h * 0.130, maxSideWidth);
+    ctx.fillStyle = '#f5dfa0'; ctx.font = `bold ${Math.round(w * 0.022)}px Georgia, serif`;
+    ctx.fillText(country, leftX, h * 0.185, maxSideWidth);
+    ctx.fillStyle = '#e5c158'; ctx.font = `bold ${Math.round(w * 0.0125)}px Georgia, serif`;
+    ctx.fillText(dojang, leftX, h * 0.245, maxSideWidth);
+
+    const rightX = w * 0.79;
+    ctx.fillStyle = '#d4af37'; ctx.font = `bold ${Math.round(w * 0.0115)}px Georgia, serif`;
+    ctx.fillText('COMMUNITY REPRESENTATIVE', rightX, h * 0.130, maxSideWidth);
+    ctx.fillStyle = '#f5dfa0'; ctx.font = `bold ${Math.round(w * 0.019)}px Georgia, serif`;
+    ctx.fillText(repName, rightX, h * 0.185, maxSideWidth);
+    ctx.fillStyle = '#c5a059'; ctx.font = `${Math.round(w * 0.012)}px Georgia, serif`;
+    ctx.fillText(`REG. NO. ${regNo}`, rightX, h * 0.245, maxSideWidth);
+  }
+
+  function downloadPlaque() {
+    const rawCountry = document.getElementById('countryName').value.trim().toUpperCase();
+    const cleanCountry = rawCountry.replace(/\s+/g, '_') || 'INSF';
+    const regNo = document.getElementById('regNo').value.trim().toUpperCase();
+    const link = document.createElement('a');
+    link.download = `${regNo}_${cleanCountry}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+
+    try {
+      const counters = getCountryCounters();
+      const match = regNo.match(/(\d+)$/);
+      counters[cleanCountry] = match ? parseInt(match[1], 10) : (counters[cleanCountry] || 0) + 1;
+      localStorage.setItem('insf_country_seq', JSON.stringify(counters));
+      updateAutoRegNo(); drawPlaque();
+    } catch (e) {}
+  }
+</script>
+</body>
+</html>
